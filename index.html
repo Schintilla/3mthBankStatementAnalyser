@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bank Statement Analyzer · Split Excluded</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background: #f8fafc; }
+        .card { background: white; border-radius: 1.5rem; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05); }
+        .upload-area { border: 2px dashed #cbd5e1; transition: all 0.2s; }
+        .upload-area:hover { border-color: #3b82f6; background: #eff6ff; }
+        .badge-income { background: #dcfce7; color: #166534; }
+        .badge-expense { background: #fee2e2; color: #991b1b; }
+        .badge-onceoff { background: #fef3c7; color: #92400e; }
+        .badge-recurring { background: #e0e7ff; color: #3730a3; }
+        .stat-value { font-variant-numeric: tabular-nums; }
+        .table-row-hover:hover { background: #f1f5f9; }
+        #statusMessage { white-space: pre-line; }
+        .excluded-row { opacity: 0.6; background: #fef2f2; }
+        input[type="checkbox"] { cursor: pointer; }
+        th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+        th.sortable:hover { color: #1e293b; background: #f8fafc; }
+        .sort-arrow { display: inline-block; margin-left: 3px; font-size: 0.7rem; opacity: 0.5; }
+        th.sortable.active .sort-arrow { opacity: 1; color: #059669; }
+        pre.diag { background:#0f172a; color:#e2e8f0; padding:1rem; border-radius:.75rem; font-size:.7rem; max-height:16rem; overflow:auto; }
+        .toggle-badge { cursor: pointer; user-select: none; transition: transform 0.1s; }
+        .toggle-badge:hover { transform: scale(1.05); }
+        .excluded-total { font-size: 1.75rem; font-weight: 700; line-height: 1.2; }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 font-sans antialiased text-gray-800">
+
+<div class="max-w-7xl mx-auto">
+    <div class="flex items-center gap-3 mb-6">
+        <div class="bg-emerald-700 text-white p-3 rounded-2xl shadow-lg">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+            </svg>
+        </div>
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900">Bank Statement Analyzer</h1>
+            <p class="text-gray-500">Upload 3 monthly PDF statements · toggle any type · split excluded lists</p>
+        </div>
+    </div>
+
+    <div class="card p-6 mb-8">
+        <div class="flex flex-col md:flex-row items-center gap-6">
+            <div class="flex-1 w-full">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Select 3 PDF bank statements (Nedbank)</label>
+                <div class="upload-area rounded-xl p-8 text-center cursor-pointer relative" id="dropZone">
+                    <input type="file" id="fileInput" accept=".pdf" multiple class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 mx-auto text-gray-400 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                    </svg>
+                    <p class="text-gray-600 font-medium" id="fileNameDisplay">Click to browse or drag & drop PDFs</p>
+                    <p class="text-xs text-gray-400 mt-1">Supports multiple files – exactly 3 recommended</p>
+                </div>
+            </div>
+            <div class="flex flex-col gap-3">
+                <button id="analyzeBtn" class="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-3 px-8 rounded-xl shadow transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2" disabled>
+                    <span>Analyze Statements</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                </button>
+                <button id="resetBtn" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium py-2 px-4 rounded-xl transition text-sm">Reset</button>
+            </div>
+        </div>
+        <div id="statusMessage" class="mt-4 text-sm text-gray-600 hidden"></div>
+        <div id="diagBox" class="mt-4 hidden">
+            <p class="text-xs font-medium text-gray-500 mb-1">Sample extracted lines (first 25):</p>
+            <pre class="diag" id="diagPre"></pre>
+        </div>
+    </div>
+
+    <div id="resultsArea" class="hidden space-y-8">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div class="card p-6">
+                <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Avg. Monthly Income</p>
+                <p class="text-4xl font-bold text-emerald-700 mt-2 stat-value" id="avgIncome">R0.00</p>
+                <p class="text-xs text-gray-400 mt-1" id="incomeDetail">—</p>
+            </div>
+            <div class="card p-6">
+                <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Avg. Monthly Spend</p>
+                <p class="text-4xl font-bold text-rose-600 mt-2 stat-value" id="avgSpend">R0.00</p>
+                <p class="text-xs text-gray-400 mt-1" id="spendDetail">—</p>
+            </div>
+            <div class="card p-6">
+                <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Net Cashflow (Avg)</p>
+                <p class="text-4xl font-bold text-blue-700 mt-2 stat-value" id="avgNet">R0.00</p>
+                <p class="text-xs text-gray-400 mt-1">Income minus spend</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="card p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-lg font-semibold text-gray-800 flex items-center gap-2">
+                        <span class="bg-emerald-100 text-emerald-800 p-1.5 rounded-lg">↓</span> Income Transactions
+                    </h2>
+                    <span class="text-xs bg-gray-100 px-2 py-1 rounded-full text-gray-600" id="incomeCount">0 items</span>
+                </div>
+                <div class="max-h-96 overflow-y-auto rounded-lg border border-gray-100">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-50 sticky top-0">
+                            <tr>
+                                <th class="text-left p-2 font-medium text-gray-500 text-xs sortable" data-table="income" data-key="date">Date<span class="sort-arrow">↕</span></th>
+                                <th class="text-left p-2 font-medium text-gray-500 text-xs sortable" data-table="income" data-key="description">Description<span class="sort-arrow">↕</span></th>
+                                <th class="text-right p-2 font-medium text-gray-500 text-xs sortable" data-table="income" data-key="amount">Amount<span class="sort-arrow">↕</span></th>
+                                <th class="text-center p-2 font-medium text-gray-500 text-xs sortable" data-table="income" data-key="type">Type<span class="sort-arrow">↕</span></th>
+                                <th class="text-center p-2 font-medium text-gray-500 text-xs">Exclude</th>
+                            </tr>
+                        </thead>
+                        <tbody id="incomeBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-lg font-semibold text-gray-800 flex items-center gap-2">
+                        <span class="bg-rose-100 text-rose-800 p-1.5 rounded-lg">↑</span> Expense Transactions
+                    </h2>
+                    <span class="text-xs bg-gray-100 px-2 py-1 rounded-full text-gray-600" id="expenseCount">0 items</span>
+                </div>
+                <div class="max-h-96 overflow-y-auto rounded-lg border border-gray-100">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-50 sticky top-0">
+                            <tr>
+                                <th class="text-left p-2 font-medium text-gray-500 text-xs sortable" data-table="expense" data-key="date">Date<span class="sort-arrow">↕</span></th>
+                                <th class="text-left p-2 font-medium text-gray-500 text-xs sortable" data-table="expense" data-key="description">Description<span class="sort-arrow">↕</span></th>
+                                <th class="text-right p-2 font-medium text-gray-500 text-xs sortable" data-table="expense" data-key="amount">Amount<span class="sort-arrow">↕</span></th>
+                                <th class="text-center p-2 font-medium text-gray-500 text-xs sortable" data-table="expense" data-key="type">Type<span class="sort-arrow">↕</span></th>
+                                <th class="text-center p-2 font-medium text-gray-500 text-xs">Exclude</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expenseBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="card p-5" id="excludedIncomeCard">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-lg font-semibold text-gray-800 flex items-center gap-2">
+                        <span class="bg-emerald-100 text-emerald-800 p-1.5 rounded-lg">✕↓</span> Excluded Income
+                    </h2>
+                    <span class="text-xs bg-gray-100 px-2 py-1 rounded-full text-gray-600" id="excludedIncomeCount">0 items</span>
+                </div>
+                <div class="mb-3 bg-emerald-50 rounded-xl p-3 border border-emerald-100">
+                    <p class="text-xs font-medium text-emerald-700 uppercase tracking-wide">Total excluded income</p>
+                    <p class="excluded-total text-emerald-800" id="excludedIncomeTotal">R0.00</p>
+                </div>
+                <div class="max-h-72 overflow-y-auto rounded-lg border border-gray-100">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-50 sticky top-0">
+                            <tr>
+                                <th class="text-left p-2 font-medium text-gray-500 text-xs sortable" data-table="excludedIncome" data-key="date">Date<span class="sort-arrow">↕</span></th>
+                                <th class="text-left p-2 font-medium text-gray-500 text-xs sortable" data-table="excludedIncome" data-key="description">Description<span class="sort-arrow">↕</span></th>
+                                <th class="text-right p-2 font-medium text-gray-500 text-xs sortable" data-table="excludedIncome" data-key="amount">Amount<span class="sort-arrow">↕</span></th>
+                                <th class="text-center p-2 font-medium text-gray-500 text-xs">Restore</th>
+                            </tr>
+                        </thead>
+                        <tbody id="excludedIncomeBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card p-5" id="excludedSpendCard">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-lg font-semibold text-gray-800 flex items-center gap-2">
+                        <span class="bg-rose-100 text-rose-800 p-1.5 rounded-lg">✕↑</span> Excluded Spend
+                    </h2>
+                    <span class="text-xs bg-gray-100 px-2 py-1 rounded-full text-gray-600" id="excludedSpendCount">0 items</span>
+                </div>
+                <div class="mb-3 bg-rose-50 rounded-xl p-3 border border-rose-100">
+                    <p class="text-xs font-medium text-rose-700 uppercase tracking-wide">Total excluded spend</p>
+                    <p class="excluded-total text-rose-800" id="excludedSpendTotal">R0.00</p>
+                </div>
+                <div class="max-h-72 overflow-y-auto rounded-lg border border-gray-100">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-50 sticky top-0">
+                            <tr>
+                                <th class="text-left p-2 font-medium text-gray-500 text-xs sortable" data-table="excludedSpend" data-key="date">Date<span class="sort-arrow">↕</span></th>
+                                <th class="text-left p-2 font-medium text-gray-500 text-xs sortable" data-table="excludedSpend" data-key="description">Description<span class="sort-arrow">↕</span></th>
+                                <th class="text-right p-2 font-medium text-gray-500 text-xs sortable" data-table="excludedSpend" data-key="amount">Amount<span class="sort-arrow">↕</span></th>
+                                <th class="text-center p-2 font-medium text-gray-500 text-xs">Restore</th>
+                            </tr>
+                        </thead>
+                        <tbody id="excludedSpendBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-blue-50 border border-blue-200 text-blue-800 p-4 rounded-xl text-sm flex gap-3">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <div>
+                <p class="font-semibold">Manual corrections</p>
+                <p>• Click the <strong>Income</strong> / <strong>Expense</strong> badge next to any amount to flip the transaction type.</p>
+                <p>• Use <strong>Exclude</strong> to remove a transaction from all calculations. Excluded items appear in the <strong>Excluded Income</strong> and <strong>Excluded Spend</strong> lists, each with its own total.</p>
+                <p>• Use <strong>Restore</strong> to bring an excluded item back into the active tables.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        /* ---------- DOM ---------- */
+        const fileInput = document.getElementById('fileInput');
+        const dropZone = document.getElementById('dropZone');
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const statusMessage = document.getElementById('statusMessage');
+        const resultsArea = document.getElementById('resultsArea');
+        const diagBox = document.getElementById('diagBox');
+        const diagPre = document.getElementById('diagPre');
+
+        const avgIncomeEl = document.getElementById('avgIncome');
+        const avgSpendEl = document.getElementById('avgSpend');
+        const avgNetEl = document.getElementById('avgNet');
+        const incomeDetailEl = document.getElementById('incomeDetail');
+        const spendDetailEl = document.getElementById('spendDetail');
+
+        const incomeBody = document.getElementById('incomeBody');
+        const expenseBody = document.getElementById('expenseBody');
+        const excludedIncomeBody = document.getElementById('excludedIncomeBody');
+        const excludedSpendBody = document.getElementById('excludedSpendBody');
+        const incomeCount = document.getElementById('incomeCount');
+        const expenseCount = document.getElementById('expenseCount');
+        const excludedIncomeCount = document.getElementById('excludedIncomeCount');
+        const excludedSpendCount = document.getElementById('excludedSpendCount');
+        const excludedIncomeTotalEl = document.getElementById('excludedIncomeTotal');
+        const excludedSpendTotalEl = document.getElementById('excludedSpendTotal');
+
+        /* ---------- STATE ---------- */
+        let selectedFiles = [];
+        let allTransactions = [];
+        const sortState = {
+            income:         { key: 'amount', dir: 'desc' },
+            expense:        { key: 'amount', dir: 'desc' },
+            excludedIncome: { key: 'amount', dir: 'desc' },
+            excludedSpend:  { key: 'amount', dir: 'desc' }
+        };
+
+        const fmtR = (v) => 'R' + v.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+        /* ---------- NORMALISATION ---------- */
+        const normSpace = (s) => s.replace(/[\s\u00a0]+/g, ' ').trim();
+        const groupKey = (desc) => normSpace(desc.replace(/\d+/g, '')).toLowerCase();
+
+        function glueCurrency(text) {
+            return text.replace(/(^|\s)R[\s\u00a0]+(?=\d)/g, '$1R');
+        }
+
+        /* ---------- FILE UI ---------- */
+        function updateFileDisplay() {
+            if (selectedFiles.length === 0) {
+                fileNameDisplay.textContent = 'Click to browse or drag & drop PDFs';
+                analyzeBtn.disabled = true;
+            } else {
+                const names = selectedFiles.map(f => f.name).join(', ');
+                fileNameDisplay.textContent = `${selectedFiles.length} file(s): ${names.length > 60 ? names.slice(0,60)+'…' : names}`;
+                analyzeBtn.disabled = false;
+            }
+            statusMessage.classList.add('hidden');
+            diagBox.classList.add('hidden');
+        }
+
+        fileInput.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files || []);
+            const pdfs = files.filter(f => f.name.toLowerCase().endsWith('.pdf'));
+            selectedFiles = pdfs;
+            updateFileDisplay();
+        });
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(ev => {
+            dropZone.addEventListener(ev, (e) => e.preventDefault());
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            const files = Array.from(e.dataTransfer.files || []);
+            const pdfs = files.filter(f => f.name.toLowerCase().endsWith('.pdf'));
+            if (pdfs.length > 0) {
+                selectedFiles = pdfs;
+                updateFileDisplay();
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            selectedFiles = [];
+            allTransactions = [];
+            fileInput.value = '';
+            updateFileDisplay();
+            resultsArea.classList.add('hidden');
+            statusMessage.classList.add('hidden');
+            diagBox.classList.add('hidden');
+        });
+
+        /* ---------- PDF EXTRACTION ---------- */
+        async function extractLinesFromPDF(file) {
+            const buf = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+            const allLines = [];
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const tc = await page.getTextContent();
+                const lineMap = new Map();
+                tc.items.forEach(it => {
+                    const y = Math.round(it.transform[5]);
+                    if (!lineMap.has(y)) lineMap.set(y, []);
+                    lineMap.get(y).push(it);
+                });
+                Array.from(lineMap.keys()).sort((a,b) => b - a).forEach(y => {
+                    const row = lineMap.get(y).sort((a,b) => a.transform[4] - b.transform[4]);
+                    let text = normSpace(row.map(it => it.str).join(' '));
+                    text = glueCurrency(text);
+                    if (text) allLines.push(text);
+                });
+            }
+            return allLines;
+        }
+
+        /* ---------- LINE PARSER ---------- */
+        const DATE_RE = /^(\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{2,4})\b/;
+        const MONEY_RE = /-?\s*(?:R\s*)?\d[\d,]*\.\d{2}\s*\*?/g;
+
+        function cleanDescription(raw) {
+            return normSpace(
+                raw
+                    .replace(/(^|\s)R(?=\d)/g, ' ')
+                    .replace(/(^|\s)R(?=\s|$)/g, ' ')
+                    .replace(/\*/g, ' ')
+                    .replace(/^[\s,\-\*]+|[\s,\-\*]+$/g, '')
+            );
+        }
+
+        function parseLine(line) {
+			line = normSpace(line);
+			line = line.replace(/^\d{3,8}\s+/, '');   // strip leading tran-list number
+			const dm = line.match(DATE_RE);
+            if (!dm) return null;
+            const date = dm[1];
+            let body = line.slice(dm[0].length).trim();
+
+            const moneyTokens = body.match(MONEY_RE) || [];
+            if (moneyTokens.length === 0) return null;
+
+            const amounts = moneyTokens.map(tok => {
+                const v = parseFloat(tok.replace(/[R*\s]/g, '').replace(/,/g, ''));
+                return isNaN(v) ? 0 : v;
+            });
+
+            let descRaw = body;
+            moneyTokens.forEach(tok => { descRaw = descRaw.split(tok).join(' '); });
+            const description = cleanDescription(descRaw);
+            if (!description) return null;
+
+            if (amounts.length < 2) return null;
+            const txnAmount = amounts[amounts.length - 2];
+            const balance = amounts[amounts.length - 1];
+            if (Math.abs(txnAmount) < 0.005) return null;
+
+            const d = description.toLowerCase();
+            if (d.includes('credit rate')) return null;
+
+            return {
+                date,
+                description,
+                amount: txnAmount,
+                balance,
+                isIncome: null,
+                excluded: false
+            };
+        }
+
+        function classifyTransactions(txs) {
+            const incomeKw = [
+                'credit', 'deposit', 'pension', 'salary', 'interest',
+                'repayment', 'transfer in', 'refund', 'cashback', 'dividend',
+                'payout', 'citibank', 'invest', 'momentum', 'barry', 'yaga',
+                'cap plat', 'capitec'
+            ];
+
+            txs.sort((a, b) => dateVal(a.date) - dateVal(b.date));
+            let prevBalance = null;
+
+            for (const t of txs) {
+                const d = t.description.toLowerCase();
+                const keywordHit = incomeKw.some(kw => d.includes(kw));
+
+                if (keywordHit) {
+                    t.isIncome = true;
+                } else if (prevBalance !== null && t.balance != null) {
+                    const delta = t.balance - prevBalance;
+                    if (delta > 0.01) t.isIncome = true;
+                    else if (delta < -0.01) t.isIncome = false;
+                    else t.isIncome = false;
+                } else {
+                    t.isIncome = false;
+                }
+
+                t.amount = t.isIncome ? Math.abs(t.amount) : -Math.abs(t.amount);
+                prevBalance = t.balance;
+            }
+
+            return txs;
+        }
+
+        function parseTransactionsFromLines(lines) {
+            const raw = lines.map(parseLine).filter(Boolean);
+            return classifyTransactions(raw);
+        }
+
+        /* ---------- SORTING ---------- */
+        function dateVal(d) {
+            const parts = d.split(/[\/\-\.]/).map(Number);
+            if (parts.length === 3) {
+                if (parts[0] > 31) return parts[0]*10000 + parts[1]*100 + parts[2];
+                return parts[2]*10000 + parts[1]*100 + parts[0];
+            }
+            return 0;
+        }
+
+        function applySort(arr, tableKey) {
+            const { key, dir } = sortState[tableKey];
+            const mul = dir === 'asc' ? 1 : -1;
+            return arr.slice().sort((a, b) => {
+                let va, vb;
+                if (key === 'date') { va = dateVal(a.date); vb = dateVal(b.date); }
+                else if (key === 'description') { va = a.description.toLowerCase(); vb = b.description.toLowerCase(); }
+                else if (key === 'amount') { va = Math.abs(a.amount); vb = Math.abs(b.amount); }
+                else { va = 0; vb = 0; }
+                if (va < vb) return -1 * mul;
+                if (va > vb) return 1 * mul;
+                return 0;
+            });
+        }
+
+        function updateSortIndicators() {
+            document.querySelectorAll('th.sortable').forEach(th => {
+                const tableKey = th.dataset.table;
+                const key = th.dataset.key;
+                const arrow = th.querySelector('.sort-arrow');
+                const active = sortState[tableKey].key === key;
+                th.classList.toggle('active', active);
+                if (arrow) {
+                    arrow.textContent = active
+                        ? (sortState[tableKey].dir === 'asc' ? '↑' : '↓')
+                        : '↕';
+                }
+            });
+        }
+
+        document.querySelectorAll('th.sortable').forEach(th => {
+            th.addEventListener('click', () => {
+                const tableKey = th.dataset.table;
+                const key = th.dataset.key;
+                const st = sortState[tableKey];
+                if (st.key === key) st.dir = st.dir === 'asc' ? 'desc' : 'asc';
+                else { st.key = key; st.dir = 'asc'; }
+                recalcAndRender();
+            });
+        });
+
+        /* ---------- RENDER ---------- */
+        function recalcAndRender() {
+            const active = allTransactions.filter(t => !t.excluded);
+            const excluded = allTransactions.filter(t => t.excluded);
+
+            const incomeTxs = applySort(active.filter(t => t.isIncome && t.amount > 0), 'income');
+            const expenseTxs = applySort(active.filter(t => !t.isIncome && t.amount < 0), 'expense');
+
+            const totalIncome = incomeTxs.reduce((s,t) => s + t.amount, 0);
+            const totalExpense = expenseTxs.reduce((s,t) => s + Math.abs(t.amount), 0);
+            const months = 3;
+            const avgIncome = totalIncome / months;
+            const avgExpense = totalExpense / months;
+            const avgNet = avgIncome - avgExpense;
+
+            avgIncomeEl.textContent = fmtR(avgIncome);
+            avgSpendEl.textContent = fmtR(avgExpense);
+            avgNetEl.textContent = fmtR(avgNet);
+            incomeDetailEl.textContent = `${incomeTxs.length} active · total ${fmtR(totalIncome)}`;
+            spendDetailEl.textContent = `${expenseTxs.length} active · total ${fmtR(totalExpense)}`;
+
+            incomeBody.innerHTML = '';
+            incomeTxs.forEach(t => {
+                const row = document.createElement('tr');
+                row.className = 'table-row-hover border-b border-gray-50';
+                const recBadge = t.isRecurring
+                    ? '<span class="badge-recurring text-xs px-2 py-0.5 rounded-full">Recurring</span>'
+                    : '<span class="badge-onceoff text-xs px-2 py-0.5 rounded-full">Once-off</span>';
+                const tId = allTransactions.indexOf(t);
+                row.innerHTML = `
+                    <td class="p-2 text-gray-600 whitespace-nowrap">${t.date}</td>
+                    <td class="p-2 text-gray-800 max-w-[200px] truncate" title="${t.description}">${t.description}</td>
+                    <td class="p-2 text-right font-medium text-emerald-700">${fmtR(t.amount)}</td>
+                    <td class="p-2 text-center">${recBadge}</td>
+                    <td class="p-2 text-center">
+                        <span class="toggle-badge badge-income text-xs px-2 py-0.5 rounded-full" data-idx="${tId}" title="Click to switch to Expense">Income</span>
+                    </td>
+                    <td class="p-2 text-center"><input type="checkbox" data-idx="${tId}" class="exclude-check"></td>
+                `;
+                incomeBody.appendChild(row);
+            });
+            incomeCount.textContent = `${incomeTxs.length} items`;
+
+            expenseBody.innerHTML = '';
+            expenseTxs.forEach(t => {
+                const row = document.createElement('tr');
+                row.className = 'table-row-hover border-b border-gray-50';
+                const recBadge = t.isRecurring
+                    ? '<span class="badge-recurring text-xs px-2 py-0.5 rounded-full">Recurring</span>'
+                    : '<span class="badge-onceoff text-xs px-2 py-0.5 rounded-full">Once-off</span>';
+                const tId = allTransactions.indexOf(t);
+                row.innerHTML = `
+                    <td class="p-2 text-gray-600 whitespace-nowrap">${t.date}</td>
+                    <td class="p-2 text-gray-800 max-w-[200px] truncate" title="${t.description}">${t.description}</td>
+                    <td class="p-2 text-right font-medium text-rose-600">${fmtR(Math.abs(t.amount))}</td>
+                    <td class="p-2 text-center">${recBadge}</td>
+                    <td class="p-2 text-center">
+                        <span class="toggle-badge badge-expense text-xs px-2 py-0.5 rounded-full" data-idx="${tId}" title="Click to switch to Income">Expense</span>
+                    </td>
+                    <td class="p-2 text-center"><input type="checkbox" data-idx="${tId}" class="exclude-check"></td>
+                `;
+                expenseBody.appendChild(row);
+            });
+            expenseCount.textContent = `${expenseTxs.length} items`;
+
+            /* ----- Excluded lists split by type ----- */
+            const excludedIncome = applySort(excluded.filter(t => t.isIncome && t.amount > 0), 'excludedIncome');
+            const excludedSpend  = applySort(excluded.filter(t => !t.isIncome && t.amount < 0), 'excludedSpend');
+
+            const excludedIncomeTotal = excludedIncome.reduce((s,t) => s + t.amount, 0);
+            const excludedSpendTotal  = excludedSpend.reduce((s,t) => s + Math.abs(t.amount), 0);
+
+            excludedIncomeTotalEl.textContent = fmtR(excludedIncomeTotal);
+            excludedSpendTotalEl.textContent  = fmtR(excludedSpendTotal);
+            excludedIncomeCount.textContent = `${excludedIncome.length} items`;
+            excludedSpendCount.textContent  = `${excludedSpend.length} items`;
+
+            excludedIncomeBody.innerHTML = '';
+            excludedIncome.forEach(t => {
+                const row = document.createElement('tr');
+                row.className = 'excluded-row border-b border-gray-50';
+                const tId = allTransactions.indexOf(t);
+                row.innerHTML = `
+                    <td class="p-2 text-gray-600 whitespace-nowrap">${t.date}</td>
+                    <td class="p-2 text-gray-800 max-w-[200px] truncate" title="${t.description}">${t.description}</td>
+                    <td class="p-2 text-right font-medium text-emerald-700">${fmtR(t.amount)}</td>
+                    <td class="p-2 text-center"><button data-idx="${tId}" class="restore-btn text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-2 py-1 rounded">Restore</button></td>
+                `;
+                excludedIncomeBody.appendChild(row);
+            });
+
+            excludedSpendBody.innerHTML = '';
+            excludedSpend.forEach(t => {
+                const row = document.createElement('tr');
+                row.className = 'excluded-row border-b border-gray-50';
+                const tId = allTransactions.indexOf(t);
+                row.innerHTML = `
+                    <td class="p-2 text-gray-600 whitespace-nowrap">${t.date}</td>
+                    <td class="p-2 text-gray-800 max-w-[200px] truncate" title="${t.description}">${t.description}</td>
+                    <td class="p-2 text-right font-medium text-rose-600">${fmtR(Math.abs(t.amount))}</td>
+                    <td class="p-2 text-center"><button data-idx="${tId}" class="restore-btn text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-2 py-1 rounded">Restore</button></td>
+                `;
+                excludedSpendBody.appendChild(row);
+            });
+
+            /* ---------- BIND EXCLUDE CHECKBOXES ---------- */
+            document.querySelectorAll('.exclude-check').forEach(cb => {
+                cb.addEventListener('change', (e) => {
+                    const idx = parseInt(e.target.dataset.idx, 10);
+                    if (!isNaN(idx) && allTransactions[idx]) {
+                        allTransactions[idx].excluded = true;
+                        recalcAndRender();
+                    }
+                });
+            });
+
+            /* ---------- BIND RESTORE BUTTONS ---------- */
+            document.querySelectorAll('.restore-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const idx = parseInt(e.target.dataset.idx, 10);
+                    if (!isNaN(idx) && allTransactions[idx]) {
+                        allTransactions[idx].excluded = false;
+                        recalcAndRender();
+                    }
+                });
+            });
+
+            /* ---------- BIND TYPE TOGGLE BADGES ---------- */
+            document.querySelectorAll('.toggle-badge').forEach(badge => {
+                badge.addEventListener('click', (e) => {
+                    const idx = parseInt(e.target.dataset.idx, 10);
+                    if (!isNaN(idx) && allTransactions[idx]) {
+                        const t = allTransactions[idx];
+                        t.isIncome = !t.isIncome;
+                        t.amount = t.isIncome ? Math.abs(t.amount) : -Math.abs(t.amount);
+                        recalcAndRender();
+                    }
+                });
+            });
+
+            updateSortIndicators();
+        }
+
+        /* ---------- MAIN ---------- */
+        async function analyzeFiles() {
+            if (selectedFiles.length === 0) { alert('Please select at least one PDF statement.'); return; }
+            statusMessage.textContent = 'Reading PDFs…';
+            statusMessage.classList.remove('hidden');
+            diagBox.classList.add('hidden');
+            analyzeBtn.disabled = true;
+            resultsArea.classList.add('hidden');
+
+            try {
+                let txs = [];
+                let allLines = [];
+                for (const file of selectedFiles) {
+                    statusMessage.textContent = `Extracting text from ${file.name}…`;
+                    const lines = await extractLinesFromPDF(file);
+                    allLines = allLines.concat(lines);
+                    const fileTxs = parseTransactionsFromLines(lines);
+                    txs = txs.concat(fileTxs);
+                }
+
+                if (txs.length === 0) {
+                    statusMessage.textContent = 'No valid transactions found. Showing sample extracted lines so you can check the format.';
+                    diagPre.textContent = allLines.slice(0, 25).join('\n');
+                    diagBox.classList.remove('hidden');
+                    analyzeBtn.disabled = false;
+                    return;
+                }
+
+                const groups = {};
+                txs.forEach(t => {
+                    const k = groupKey(t.description);
+                    if (!groups[k]) groups[k] = [];
+                    groups[k].push(t);
+                });
+                Object.values(groups).forEach(g => {
+                    const rec = g.length >= 2;
+                    g.forEach(t => t.isRecurring = rec);
+                });
+
+                allTransactions = txs;
+                resultsArea.classList.remove('hidden');
+                recalcAndRender();
+                statusMessage.textContent = `Analysis complete. ${txs.length} valid transactions processed from ${selectedFiles.length} file(s).`;
+            } catch (err) {
+                console.error(err);
+                statusMessage.textContent = 'Error parsing PDFs: ' + err.message;
+            } finally {
+                analyzeBtn.disabled = false;
+            }
+        }
+
+        analyzeBtn.addEventListener('click', analyzeFiles);
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+        updateFileDisplay();
+    })();
+</script>
+</body>
+</html>
