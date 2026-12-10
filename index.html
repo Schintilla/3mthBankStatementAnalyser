@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bank Statement Analyzer · Split Excluded</title>
+    <title>Bank Statement Analyzer - Split Excluded</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
@@ -41,7 +41,7 @@
         </div>
         <div>
             <h1 class="text-3xl font-bold text-gray-900">Bank Statement Analyzer</h1>
-            <p class="text-gray-500">Upload 3 monthly PDF statements · toggle any type · split excluded lists</p>
+            <p class="text-gray-500">Upload 3 monthly PDF statements - toggle any type - split excluded lists</p>
         </div>
     </div>
 
@@ -55,7 +55,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                     </svg>
                     <p class="text-gray-600 font-medium" id="fileNameDisplay">Click to browse or drag & drop PDFs</p>
-                    <p class="text-xs text-gray-400 mt-1">Supports multiple files – exactly 3 recommended</p>
+                    <p class="text-xs text-gray-400 mt-1">Supports multiple files - exactly 3 recommended</p>
                 </div>
             </div>
             <div class="flex flex-col gap-3">
@@ -80,12 +80,12 @@
             <div class="card p-6">
                 <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Avg. Monthly Income</p>
                 <p class="text-4xl font-bold text-emerald-700 mt-2 stat-value" id="avgIncome">R0.00</p>
-                <p class="text-xs text-gray-400 mt-1" id="incomeDetail">—</p>
+                <p class="text-xs text-gray-400 mt-1" id="incomeDetail">-</p>
             </div>
             <div class="card p-6">
                 <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Avg. Monthly Spend</p>
                 <p class="text-4xl font-bold text-rose-600 mt-2 stat-value" id="avgSpend">R0.00</p>
-                <p class="text-xs text-gray-400 mt-1" id="spendDetail">—</p>
+                <p class="text-xs text-gray-400 mt-1" id="spendDetail">-</p>
             </div>
             <div class="card p-6">
                 <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Net Cashflow (Avg)</p>
@@ -98,7 +98,7 @@
             <div class="card p-5">
                 <div class="flex items-center justify-between mb-3">
                     <h2 class="text-lg font-semibold text-gray-800 flex items-center gap-2">
-                        <span class="bg-emerald-100 text-emerald-800 p-1.5 rounded-lg">↓</span> Income Transactions
+                        <span class="bg-emerald-100 text-emerald-800 p-1.5 rounded-lg">+</span> Income Transactions
                     </h2>
                     <span class="text-xs bg-gray-100 px-2 py-1 rounded-full text-gray-600" id="incomeCount">0 items</span>
                 </div>
@@ -106,10 +106,11 @@
                     <table class="w-full text-sm">
                         <thead class="bg-gray-50 sticky top-0">
                             <tr>
-                                <th class="text-left p-2 font-medium text-gray-500 text-xs sortable" data-table="income" data-key="date">Date<span class="sort-arrow">↕</span></th>
-                                <th class="text-left p-2 font-medium text-gray-500 text-xs sortable" data-table="income" data-key="description">Description<span class="sort-arrow">↕</span></th>
-                                <th class="text-right p-2 font-medium text-gray-500 text-xs sortable" data-table="income" data-key="amount">Amount<span class="sort-arrow">↕</span></th>
-                                <th class="text-center p-2 font-medium text-gray-500 text-xs sortable" data-table="income" data-key="type">Type<span class="sort-arrow">↕</span></th>
+                                <th class="text-left p-2 font-medium text-gray-500 text-xs sortable" data-table="income" data-key="date">Date<span class="sort-arrow">&#8597;</span></th>
+                                <th class="text-left p-2 font-medium text-gray-500 text-xs sortable" data-table="income" data-key="description">Description<span class="sort-arrow">&#8597;</span></th>
+                                <th class="text-right p-2 font-medium text-gray-500 text-xs sortable" data-table="income" data-key="amount">Amount<span class="sort-arrow">&#8597;</span></th>
+                                <th class="text-center p-2 font-medium text-gray-500 text-xs sortable" data-table="income" data-key="type">Type<span class="sort-arrow">&#8597;</span></th>
+                                <th class="text-center p-2 font-medium text-gray-500 text-xs">Category</th>
                                 <th class="text-center p-2 font-medium text-gray-500 text-xs">Exclude</th>
                             </tr>
                         </thead>
@@ -121,7 +122,7 @@
             <div class="card p-5">
                 <div class="flex items-center justify-between mb-3">
                     <h2 class="text-lg font-semibold text-gray-800 flex items-center gap-2">
-                        <span class="bg-rose-100 text-rose-800 p-1.5 rounded-lg">↑</span> Expense Transactions
+                        <span class="bg-rose-100 text-rose-800 p-1.5 rounded-lg">-</span> Expense Transactions
                     </h2>
                     <span class="text-xs bg-gray-100 px-2 py-1 rounded-full text-gray-600" id="expenseCount">0 items</span>
                 </div>
@@ -129,10 +130,11 @@
                     <table class="w-full text-sm">
                         <thead class="bg-gray-50 sticky top-0">
                             <tr>
-                                <th class="text-left p-2 font-medium text-gray-500 text-xs sortable" data-table="expense" data-key="date">Date<span class="sort-arrow">↕</span></th>
-                                <th class="text-left p-2 font-medium text-gray-500 text-xs sortable" data-table="expense" data-key="description">Description<span class="sort-arrow">↕</span></th>
-                                <th class="text-right p-2 font-medium text-gray-500 text-xs sortable" data-table="expense" data-key="amount">Amount<span class="sort-arrow">↕</span></th>
-                                <th class="text-center p-2 font-medium text-gray-500 text-xs sortable" data-table="expense" data-key="type">Type<span class="sort-arrow">↕</span></th>
+                                <th class="text-left p-2 font-medium text-gray-500 text-xs sortable" data-table="expense" data-key="date">Date<span class="sort-arrow">&#8597;</span></th>
+                                <th class="text-left p-2 font-medium text-gray-500 text-xs sortable" data-table="expense" data-key="description">Description<span class="sort-arrow">&#8597;</span></th>
+                                <th class="text-right p-2 font-medium text-gray-500 text-xs sortable" data-table="expense" data-key="amount">Amount<span class="sort-arrow">&#8597;</span></th>
+                                <th class="text-center p-2 font-medium text-gray-500 text-xs sortable" data-table="expense" data-key="type">Type<span class="sort-arrow">&#8597;</span></th>
+                                <th class="text-center p-2 font-medium text-gray-500 text-xs">Category</th>
                                 <th class="text-center p-2 font-medium text-gray-500 text-xs">Exclude</th>
                             </tr>
                         </thead>
@@ -146,7 +148,7 @@
             <div class="card p-5" id="excludedIncomeCard">
                 <div class="flex items-center justify-between mb-3">
                     <h2 class="text-lg font-semibold text-gray-800 flex items-center gap-2">
-                        <span class="bg-emerald-100 text-emerald-800 p-1.5 rounded-lg">✕↓</span> Excluded Income
+                        <span class="bg-emerald-100 text-emerald-800 p-1.5 rounded-lg">+</span> Excluded Income
                     </h2>
                     <span class="text-xs bg-gray-100 px-2 py-1 rounded-full text-gray-600" id="excludedIncomeCount">0 items</span>
                 </div>
@@ -158,9 +160,9 @@
                     <table class="w-full text-sm">
                         <thead class="bg-gray-50 sticky top-0">
                             <tr>
-                                <th class="text-left p-2 font-medium text-gray-500 text-xs sortable" data-table="excludedIncome" data-key="date">Date<span class="sort-arrow">↕</span></th>
-                                <th class="text-left p-2 font-medium text-gray-500 text-xs sortable" data-table="excludedIncome" data-key="description">Description<span class="sort-arrow">↕</span></th>
-                                <th class="text-right p-2 font-medium text-gray-500 text-xs sortable" data-table="excludedIncome" data-key="amount">Amount<span class="sort-arrow">↕</span></th>
+                                <th class="text-left p-2 font-medium text-gray-500 text-xs sortable" data-table="excludedIncome" data-key="date">Date<span class="sort-arrow">&#8597;</span></th>
+                                <th class="text-left p-2 font-medium text-gray-500 text-xs sortable" data-table="excludedIncome" data-key="description">Description<span class="sort-arrow">&#8597;</span></th>
+                                <th class="text-right p-2 font-medium text-gray-500 text-xs sortable" data-table="excludedIncome" data-key="amount">Amount<span class="sort-arrow">&#8597;</span></th>
                                 <th class="text-center p-2 font-medium text-gray-500 text-xs">Restore</th>
                             </tr>
                         </thead>
@@ -172,7 +174,7 @@
             <div class="card p-5" id="excludedSpendCard">
                 <div class="flex items-center justify-between mb-3">
                     <h2 class="text-lg font-semibold text-gray-800 flex items-center gap-2">
-                        <span class="bg-rose-100 text-rose-800 p-1.5 rounded-lg">✕↑</span> Excluded Spend
+                        <span class="bg-rose-100 text-rose-800 p-1.5 rounded-lg">-</span> Excluded Spend
                     </h2>
                     <span class="text-xs bg-gray-100 px-2 py-1 rounded-full text-gray-600" id="excludedSpendCount">0 items</span>
                 </div>
@@ -184,9 +186,9 @@
                     <table class="w-full text-sm">
                         <thead class="bg-gray-50 sticky top-0">
                             <tr>
-                                <th class="text-left p-2 font-medium text-gray-500 text-xs sortable" data-table="excludedSpend" data-key="date">Date<span class="sort-arrow">↕</span></th>
-                                <th class="text-left p-2 font-medium text-gray-500 text-xs sortable" data-table="excludedSpend" data-key="description">Description<span class="sort-arrow">↕</span></th>
-                                <th class="text-right p-2 font-medium text-gray-500 text-xs sortable" data-table="excludedSpend" data-key="amount">Amount<span class="sort-arrow">↕</span></th>
+                                <th class="text-left p-2 font-medium text-gray-500 text-xs sortable" data-table="excludedSpend" data-key="date">Date<span class="sort-arrow">&#8597;</span></th>
+                                <th class="text-left p-2 font-medium text-gray-500 text-xs sortable" data-table="excludedSpend" data-key="description">Description<span class="sort-arrow">&#8597;</span></th>
+                                <th class="text-right p-2 font-medium text-gray-500 text-xs sortable" data-table="excludedSpend" data-key="amount">Amount<span class="sort-arrow">&#8597;</span></th>
                                 <th class="text-center p-2 font-medium text-gray-500 text-xs">Restore</th>
                             </tr>
                         </thead>
@@ -202,16 +204,16 @@
             </svg>
             <div>
                 <p class="font-semibold">Manual corrections</p>
-                <p>• Click the <strong>Income</strong> / <strong>Expense</strong> badge next to any amount to flip the transaction type.</p>
-                <p>• Use <strong>Exclude</strong> to remove a transaction from all calculations. Excluded items appear in the <strong>Excluded Income</strong> and <strong>Excluded Spend</strong> lists, each with its own total.</p>
-                <p>• Use <strong>Restore</strong> to bring an excluded item back into the active tables.</p>
+                <p>- Click the <strong>Income</strong> / <strong>Expense</strong> badge next to any amount to flip the transaction type.</p>
+                <p>- Use <strong>Exclude</strong> to remove a transaction from all calculations. Excluded items appear in the <strong>Excluded Income</strong> and <strong>Excluded Spend</strong> lists, each with its own total.</p>
+                <p>- Use <strong>Restore</strong> to bring an excluded item back into the active tables.</p>
             </div>
         </div>
     </div>
 </div>
 
 <script>
-    (function() {
+     (function() {
         /* ---------- DOM ---------- */
         const fileInput = document.getElementById('fileInput');
         const dropZone = document.getElementById('dropZone');
@@ -251,6 +253,18 @@
         };
 
         const fmtR = (v) => 'R' + v.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        const escapeHtml = (s) => String(s)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        const escapeHtml = (s) => String(s)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
 
         /* ---------- NORMALISATION ---------- */
         const normSpace = (s) => s.replace(/[\s\u00a0]+/g, ' ').trim();
@@ -267,7 +281,7 @@
                 analyzeBtn.disabled = true;
             } else {
                 const names = selectedFiles.map(f => f.name).join(', ');
-                fileNameDisplay.textContent = `${selectedFiles.length} file(s): ${names.length > 60 ? names.slice(0,60)+'…' : names}`;
+                fileNameDisplay.textContent = `${selectedFiles.length} file(s): ${names.length > 60 ? names.slice(0,60)+'...' : names}`;
                 analyzeBtn.disabled = false;
             }
             statusMessage.classList.add('hidden');
@@ -343,9 +357,10 @@
         }
 
         function parseLine(line) {
-			line = normSpace(line);
-			line = line.replace(/^\d{3,8}\s+/, '');   // strip leading tran-list number
-			const dm = line.match(DATE_RE);
+            line = normSpace(line);
+            // Strip a leading tran-list number (e.g. 000551) so the date match can run
+            line = line.replace(/^\d{3,8}\s+/, '');
+            const dm = line.match(DATE_RE);
             if (!dm) return null;
             const date = dm[1];
             let body = line.slice(dm[0].length).trim();
@@ -437,6 +452,8 @@
                 if (key === 'date') { va = dateVal(a.date); vb = dateVal(b.date); }
                 else if (key === 'description') { va = a.description.toLowerCase(); vb = b.description.toLowerCase(); }
                 else if (key === 'amount') { va = Math.abs(a.amount); vb = Math.abs(b.amount); }
+                else if (key === 'type') { va = a.isRecurring ? 1 : 0; vb = b.isRecurring ? 1 : 0; }
+                else if (key === 'type') { va = a.isRecurring ? 1 : 0; vb = b.isRecurring ? 1 : 0; }
                 else { va = 0; vb = 0; }
                 if (va < vb) return -1 * mul;
                 if (va > vb) return 1 * mul;
@@ -453,8 +470,7 @@
                 th.classList.toggle('active', active);
                 if (arrow) {
                     arrow.textContent = active
-                        ? (sortState[tableKey].dir === 'asc' ? '↑' : '↓')
-                        : '↕';
+                        ? (sortState[tableKey].dir === 'asc' ? '\u2191' : '\u2193') : '\u2195';
                 }
             });
         }
@@ -488,8 +504,8 @@
             avgIncomeEl.textContent = fmtR(avgIncome);
             avgSpendEl.textContent = fmtR(avgExpense);
             avgNetEl.textContent = fmtR(avgNet);
-            incomeDetailEl.textContent = `${incomeTxs.length} active · total ${fmtR(totalIncome)}`;
-            spendDetailEl.textContent = `${expenseTxs.length} active · total ${fmtR(totalExpense)}`;
+            incomeDetailEl.textContent = `${incomeTxs.length} active - total ${fmtR(totalIncome)}`;
+            spendDetailEl.textContent = `${expenseTxs.length} active - total ${fmtR(totalExpense)}`;
 
             incomeBody.innerHTML = '';
             incomeTxs.forEach(t => {
@@ -501,7 +517,7 @@
                 const tId = allTransactions.indexOf(t);
                 row.innerHTML = `
                     <td class="p-2 text-gray-600 whitespace-nowrap">${t.date}</td>
-                    <td class="p-2 text-gray-800 max-w-[200px] truncate" title="${t.description}">${t.description}</td>
+                    <td class="p-2 text-gray-800 max-w-[200px] truncate" title="${escapeHtml(t.description)}">${escapeHtml(t.description)}</td>
                     <td class="p-2 text-right font-medium text-emerald-700">${fmtR(t.amount)}</td>
                     <td class="p-2 text-center">${recBadge}</td>
                     <td class="p-2 text-center">
@@ -523,7 +539,7 @@
                 const tId = allTransactions.indexOf(t);
                 row.innerHTML = `
                     <td class="p-2 text-gray-600 whitespace-nowrap">${t.date}</td>
-                    <td class="p-2 text-gray-800 max-w-[200px] truncate" title="${t.description}">${t.description}</td>
+                    <td class="p-2 text-gray-800 max-w-[200px] truncate" title="${escapeHtml(t.description)}">${escapeHtml(t.description)}</td>
                     <td class="p-2 text-right font-medium text-rose-600">${fmtR(Math.abs(t.amount))}</td>
                     <td class="p-2 text-center">${recBadge}</td>
                     <td class="p-2 text-center">
@@ -554,7 +570,7 @@
                 const tId = allTransactions.indexOf(t);
                 row.innerHTML = `
                     <td class="p-2 text-gray-600 whitespace-nowrap">${t.date}</td>
-                    <td class="p-2 text-gray-800 max-w-[200px] truncate" title="${t.description}">${t.description}</td>
+                    <td class="p-2 text-gray-800 max-w-[200px] truncate" title="${escapeHtml(t.description)}">${escapeHtml(t.description)}</td>
                     <td class="p-2 text-right font-medium text-emerald-700">${fmtR(t.amount)}</td>
                     <td class="p-2 text-center"><button data-idx="${tId}" class="restore-btn text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-2 py-1 rounded">Restore</button></td>
                 `;
@@ -568,7 +584,7 @@
                 const tId = allTransactions.indexOf(t);
                 row.innerHTML = `
                     <td class="p-2 text-gray-600 whitespace-nowrap">${t.date}</td>
-                    <td class="p-2 text-gray-800 max-w-[200px] truncate" title="${t.description}">${t.description}</td>
+                    <td class="p-2 text-gray-800 max-w-[200px] truncate" title="${escapeHtml(t.description)}">${escapeHtml(t.description)}</td>
                     <td class="p-2 text-right font-medium text-rose-600">${fmtR(Math.abs(t.amount))}</td>
                     <td class="p-2 text-center"><button data-idx="${tId}" class="restore-btn text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-2 py-1 rounded">Restore</button></td>
                 `;
@@ -616,7 +632,7 @@
         /* ---------- MAIN ---------- */
         async function analyzeFiles() {
             if (selectedFiles.length === 0) { alert('Please select at least one PDF statement.'); return; }
-            statusMessage.textContent = 'Reading PDFs…';
+            statusMessage.textContent = 'Reading PDFs...';
             statusMessage.classList.remove('hidden');
             diagBox.classList.add('hidden');
             analyzeBtn.disabled = true;
@@ -626,7 +642,7 @@
                 let txs = [];
                 let allLines = [];
                 for (const file of selectedFiles) {
-                    statusMessage.textContent = `Extracting text from ${file.name}…`;
+                    statusMessage.textContent = `Extracting text from ${file.name}...`;
                     const lines = await extractLinesFromPDF(file);
                     allLines = allLines.concat(lines);
                     const fileTxs = parseTransactionsFromLines(lines);
