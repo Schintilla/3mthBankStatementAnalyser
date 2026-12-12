@@ -1,10 +1,10 @@
 ﻿# 3mthBankStatementAnalyser
 
-A simple, client-side web app for analyzing **Nedbank PDF bank statements** (designed for ~3 months of statements) to estimate average monthly income, spend, and net cashflow.
+A simple, client-side web app for analyzing **Nedbank PDF bank statements** (3 monthly statements) to estimate average monthly income, spend, and net cashflow.
 
 ## What it does
 
-- Upload one or more PDF bank statements (3 monthly statements recommended).
+- Upload exactly **3 PDF bank statements** (one per month).
 - Extracts transaction lines from PDFs in the browser (using PDF.js).
 - Classifies transactions as **Income** or **Expense** (keyword + balance-delta heuristic).
 - Marks transactions as **Recurring** or **Once-off** (based on repeated descriptions).
@@ -12,6 +12,7 @@ A simple, client-side web app for analyzing **Nedbank PDF bank statements** (des
   - Average monthly income
   - Average monthly spend
   - Average net cashflow (income minus spend)
+- Visualizes totals by first-word description groups (income and spend bar charts).
 - Lets you manually correct results:
   - Toggle a transaction category (Income/Expense)
   - Exclude/include transactions from calculations
@@ -21,17 +22,19 @@ A simple, client-side web app for analyzing **Nedbank PDF bank statements** (des
 ## How to use
 
 1. Open `index.html` in a browser (or serve the folder with a simple static web server).
-2. Select/drop your PDF bank statements.
+2. Select or drag & drop exactly 3 PDF bank statements.
 3. Click **Analyze Statements**.
-4. Review the results and adjust:
+4. Review the results and adjust as needed:
    - Click the **Income/Expense** badge to switch category.
    - Use **Exclude** to remove an item from calculations.
    - Use **Restore** to bring excluded items back.
 
+If parsing fails, the app shows sample extracted lines to help diagnose the PDF format.
+
 ## Notes / limitations
 
 - Runs entirely in the browser (no server-side processing).
-- Parsing/classification is heuristic and may not be perfect for every statement layout; manual review is expected.
+- Designed for Nedbank-style statement layouts; parsing/classification is heuristic and may not be perfect for every statement.
 - PDF text extraction depends on the PDF structure/quality.
 - The app currently uses CDN-hosted libraries (PDF.js and Tailwind CSS), so an internet connection is required unless you vendor them locally.
 
