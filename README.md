@@ -1,6 +1,6 @@
 ﻿# 3mthBankStatementAnalyser
 
-A simple, client-side web app for analyzing **Nedbank PDF bank statements** (3 monthly statements) to estimate average monthly income, spend, and net cashflow.
+A simple, client-side web app for analyzing **PDF bank statements** (3 monthly statements) to estimate average monthly income, spend, and net cashflow.
 
 ## What it does
 
@@ -33,7 +33,11 @@ If parsing fails, the app shows sample extracted lines to help diagnose the PDF 
 
 ## Statement format and parser assumptions
 
-The analyzer is **heuristic** and tuned for **Nedbank-style, text-based PDF statements**. It does not use OCR and does not understand every bank layout.
+The analyzer is **heuristic** and tuned for **text-based PDF bank statements** with a transaction table layout similar to the example below. It does not use OCR and does not understand every bank/layout.
+
+### Example statement layout
+
+![Example bank statement layout showing transaction number, date, description, fees, amount, and balance columns](assets/statement-example.png)
 
 ### PDF/text extraction assumptions
 
@@ -46,7 +50,7 @@ The analyzer is **heuristic** and tuned for **Nedbank-style, text-based PDF stat
 A line is treated as a transaction only when it matches this general shape:
 
 ```text
-[optional tran no]  DD/MM/YYYY  DESCRIPTION  AMOUNT  BALANCE
+[optional tran no]  DD/MM/YYYY  DESCRIPTION  [optional fee/other amount columns]  AMOUNT  BALANCE
 ```
 
 The parser assumes:
@@ -54,7 +58,7 @@ The parser assumes:
 - The line contains at least **2 money values**.
 - The **second-to-last** money value is the **transaction amount**.
 - The **last** money value is the **running balance**.
-- Everything between the date and the money values is treated as the **description**.
+- Everything between the date and the money values is treated as the **description** (fee columns, if present, are not parsed separately).
 
 Lines that do not match these assumptions are skipped.
 
@@ -105,7 +109,7 @@ The transaction sign is normalized after classification (`Income` = positive, `E
 ## Notes / limitations
 
 - Runs entirely in the browser (no server-side processing).
-- Designed for Nedbank-style statement layouts; parsing/classification is heuristic and may not be perfect for every statement.
+- Designed for text-based statement layouts similar to the example above; parsing/classification is heuristic and may not be perfect for every statement.
 - PDF text extraction depends on the PDF structure/quality.
 - The app currently uses CDN-hosted libraries (PDF.js and Tailwind CSS), so an internet connection is required unless you vendor them locally.
 - Always review the parsed results before using them for financial submissions.
