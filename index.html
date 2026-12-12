@@ -1007,8 +1007,8 @@
                 const expenseGroups = filterGroupsByTopPercent(expenseGroupsAll, expensePct);
                 drawBarChart(incomeChartCanvas, incomeGroups, '#059669', 'No income yet');
                 drawBarChart(expenseChartCanvas, expenseGroups, '#dc2626', 'No spend yet');
-                incomeChartCount.textContent = ${incomeGroups.length}/ group;
-                expenseChartCount.textContent = ${expenseGroups.length}/ group;
+                incomeChartCount.textContent = `${incomeGroups.length}/${incomeGroupsAll.length} group${incomeGroupsAll.length === 1 ? '' : 's'}`;
+                expenseChartCount.textContent = `${expenseGroups.length}/${expenseGroupsAll.length} group${expenseGroupsAll.length === 1 ? '' : 's'}`;
                 incomeChartNote.textContent = buildChartNote(incomeGroups, incomeGroupsAll, incomePct, 'income');
                 expenseChartNote.textContent = buildChartNote(expenseGroups, expenseGroupsAll, expensePct, 'spend');
             }, 150);
