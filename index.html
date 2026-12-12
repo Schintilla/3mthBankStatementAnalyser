@@ -29,6 +29,18 @@
         .toggle-badge:hover { transform: scale(1.05); }
         .excluded-total { font-size: 1.75rem; font-weight: 700; line-height: 1.2; }
         .chart-canvas { width: 100%; height: 260px; display: block; }
+        .chart-filter-btn {
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.5rem;
+            font-size: 0.75rem;
+            line-height: 1rem;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            color: #475569;
+            transition: background 0.15s, color 0.15s, border-color 0.15s;
+        }
+        .chart-filter-btn:hover { background: #f8fafc; }
+        .chart-filter-btn.active { background: #1e293b; color: #fff; border-color: #1e293b; }
         thead.sticky-head th {
             position: sticky;
             top: 0;
@@ -159,13 +171,13 @@
                         <span class="bg-emerald-100 text-emerald-800 p-1.5 rounded-lg">&#128202;</span> Income by first word
                     </h2>
                     <div class="flex items-center gap-2">
-                        <label for="incomeChartFilter" class="text-xs text-gray-500 whitespace-nowrap">Show top</label>
-                        <select id="incomeChartFilter" class="text-xs border border-gray-200 rounded-lg px-2 py-1 bg-white text-gray-700">
-                            <option value="100" selected>100%</option>
-                            <option value="90">90%</option>
-                            <option value="66">66%</option>
-                            <option value="50">50%</option>
-                        </select>
+                        <span class="text-xs text-gray-500 whitespace-nowrap">Show top</span>
+                        <div class="flex items-center gap-1" id="incomeChartFilterGroup" aria-label="Income chart top percentage filter">
+                            <button type="button" class="chart-filter-btn active" data-chart="income" data-pct="100">100%</button>
+                            <button type="button" class="chart-filter-btn" data-chart="income" data-pct="90">90%</button>
+                            <button type="button" class="chart-filter-btn" data-chart="income" data-pct="66">66%</button>
+                            <button type="button" class="chart-filter-btn" data-chart="income" data-pct="50">50%</button>
+                        </div>
                         <span class="text-xs bg-gray-100 px-2 py-1 rounded-full text-gray-600" id="incomeChartCount">0 groups</span>
                     </div>
                 </div>
@@ -179,13 +191,13 @@
                         <span class="bg-rose-100 text-rose-800 p-1.5 rounded-lg">&#128202;</span> Spend by first word
                     </h2>
                     <div class="flex items-center gap-2">
-                        <label for="expenseChartFilter" class="text-xs text-gray-500 whitespace-nowrap">Show top</label>
-                        <select id="expenseChartFilter" class="text-xs border border-gray-200 rounded-lg px-2 py-1 bg-white text-gray-700">
-                            <option value="100" selected>100%</option>
-                            <option value="90">90%</option>
-                            <option value="66">66%</option>
-                            <option value="50">50%</option>
-                        </select>
+                        <span class="text-xs text-gray-500 whitespace-nowrap">Show top</span>
+                        <div class="flex items-center gap-1" id="expenseChartFilterGroup" aria-label="Spend chart top percentage filter">
+                            <button type="button" class="chart-filter-btn active" data-chart="expense" data-pct="100">100%</button>
+                            <button type="button" class="chart-filter-btn" data-chart="expense" data-pct="90">90%</button>
+                            <button type="button" class="chart-filter-btn" data-chart="expense" data-pct="66">66%</button>
+                            <button type="button" class="chart-filter-btn" data-chart="expense" data-pct="50">50%</button>
+                        </div>
                         <span class="text-xs bg-gray-100 px-2 py-1 rounded-full text-gray-600" id="expenseChartCount">0 groups</span>
                     </div>
                 </div>
@@ -297,10 +309,23 @@
         const expenseChartCanvas = document.getElementById('expenseChart');
         const incomeChartCount = document.getElementById('incomeChartCount');
         const expenseChartCount = document.getElementById('expenseChartCount');
-        const incomeChartFilter = document.getElementById('incomeChartFilter');
-        const expenseChartFilter = document.getElementById('expenseChartFilter');
+        const incomeChartFilterGroup = document.getElementById('incomeChartFilterGroup');
+        const expenseChartFilterGroup = document.getElementById('expenseChartFilterGroup');
         const incomeChartNote = document.getElementById('incomeChartNote');
         const expenseChartNote = document.getElementById('expenseChartNote');
+
+        let incomeChartPct = 100;
+        let expenseChartPct = 100;
+
+        function setChartFilter(chart, pct) {
+            const value = Number(pct);
+            if (chart === 'income') incomeChartPct = value;
+            if (chart === 'expense') expenseChartPct = value;
+            const group = chart === 'income' ? incomeChartFilterGroup : expenseChartFilterGroup;
+            group.querySelectorAll('.chart-filter-btn').forEach(btn => {
+                btn.classList.toggle('active', Number(btn.dataset.pct) === value);
+            });
+        }
 
         /* ---------- STATE ---------- */
         let selectedFiles = [];
@@ -826,8 +851,8 @@
 
             const incomeGroupsAll = groupByFirstWord(incomeTxs);
             const expenseGroupsAll = groupByFirstWord(expenseTxs);
-            const incomePct = Number(incomeChartFilter.value || 100);
-            const expensePct = Number(expenseChartFilter.value || 100);
+            const incomePct = incomeChartPct;
+            const expensePct = expenseChartPct;
             const incomeGroups = filterGroupsByTopPercent(incomeGroupsAll, incomePct);
             const expenseGroups = filterGroupsByTopPercent(expenseGroupsAll, expensePct);
 
@@ -1001,8 +1026,8 @@
                 const expenseTxs = active.filter(t => !t.isIncome && t.amount < 0);
                 const incomeGroupsAll = groupByFirstWord(incomeTxs);
                 const expenseGroupsAll = groupByFirstWord(expenseTxs);
-                const incomePct = Number(incomeChartFilter.value || 100);
-                const expensePct = Number(expenseChartFilter.value || 100);
+                const incomePct = incomeChartPct;
+                const expensePct = expenseChartPct;
                 const incomeGroups = filterGroupsByTopPercent(incomeGroupsAll, incomePct);
                 const expenseGroups = filterGroupsByTopPercent(expenseGroupsAll, expensePct);
                 drawBarChart(incomeChartCanvas, incomeGroups, '#059669', 'No income yet');
@@ -1014,8 +1039,16 @@
             }, 150);
         });
 
-        incomeChartFilter.addEventListener('change', () => { if (allTransactions.length) recalcAndRender(); });
-        expenseChartFilter.addEventListener('change', () => { if (allTransactions.length) recalcAndRender(); });
+        function bindChartFilterButtons(groupEl, chart) {
+            groupEl.querySelectorAll('.chart-filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    setChartFilter(chart, btn.dataset.pct);
+                    if (allTransactions.length) recalcAndRender();
+                });
+            });
+        }
+        bindChartFilterButtons(incomeChartFilterGroup, 'income');
+        bindChartFilterButtons(expenseChartFilterGroup, 'expense');
 
         analyzeBtn.addEventListener('click', analyzeFiles);
 
