@@ -462,17 +462,47 @@
             for (let i = 1; i <= pdf.numPages; i++) {
                 const page = await pdf.getPage(i);
                 const tc = await page.getTextContent();
-                const lineMap = new Map();
-                tc.items.forEach(it => {
-                    const y = Math.round(it.transform[5]);
-                    if (!lineMap.has(y)) lineMap.set(y, []);
-                    lineMap.get(y).push(it);
+                // Cluster text items into rows by baseline. A small tolerance keeps items that
+                // sit a fraction of a point apart (or use a slightly different font size) on the
+                // same line, instead of splitting one statement row into two unusable fragments.
+                const items = tc.items.slice().sort((a, b) =>
+                    b.transform[5] - a.transform[5] || a.transform[4] - b.transform[4]);
+                const rows = [];
+                let row = null, rowY = 0;
+                items.forEach(it => {
+                    const y = it.transform[5];
+                    if (!row || Math.abs(y - rowY) > 2.5) {
+                        if (row) rows.push(row);
+                        row = [];
+                        rowY = y;
+                    }
+                    row.push(it);
                 });
-                Array.from(lineMap.keys()).sort((a,b) => b - a).forEach(y => {
-                    const row = lineMap.get(y).sort((a,b) => a.transform[4] - b.transform[4]);
-                    let text = normSpace(row.map(it => it.str).join(' '));
+                if (row) rows.push(row);
+
+                rows.forEach(r => {
+                    // Collapse runs of spaces (including inside a single text item).
+                    let text = normSpace(
+                        r.slice().sort((a, b) => a.transform[4] - b.transform[4])
+                         .map(it => normSpace(it.str))
+                         .join(' ')
+                    );
                     text = glueCurrency(text);
-                    if (text) allLines.push(text);
+                    if (!text) return;
+
+                    // Re-join a statement row that the extractor split (amounts alone on one row,
+                    // or a description-only row immediately before its amounts).
+                    const prev = allLines[allLines.length - 1];
+                    if (prev && DATE_RE.test(prev) && !DATE_RE.test(text)) {
+                        const prevMoney = (prev.match(MONEY_RE) || []).length;
+                        const textMoney = (text.match(MONEY_RE) || []).length;
+                        const amountsOnly = textMoney > 0 && !/[A-Za-z]/.test(text);
+                        if ((prevMoney < 2 && amountsOnly) || (prevMoney === 0 && textMoney >= 2)) {
+                            allLines[allLines.length - 1] = normSpace(prev + ' ' + text);
+                            return;
+                        }
+                    }
+                    allLines.push(text);
                 });
             }
             return allLines;
@@ -480,7 +510,8 @@
 
         /* ---------- LINE PARSER ---------- */
         const DATE_RE = /^(\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{2,4})\b/;
-        const MONEY_RE = /-?\s*(?:R\s*)?\d[\d,]*\.\d{2}\s*\*?/g;
+        // A money value, but never a percentage such as "3.05%" in a description.
+        const MONEY_RE = /-?\s*(?:R\s*)?\d[\d,]*\.\d{2}\s*\*?(?!\s*%)/g;
 
         function cleanDescription(raw) {
             return normSpace(

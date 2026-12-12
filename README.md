@@ -42,7 +42,9 @@ The analyzer is **heuristic** and tuned for **text-based PDF bank statements** w
 ### PDF/text extraction assumptions
 
 - PDFs must contain selectable/extractable text (scanned/image-only PDFs will not parse correctly).
-- Text is read from PDF text items and grouped into lines by vertical position, then joined left-to-right.
+- Text is read from PDF text items and grouped into lines by vertical position (with a small baseline tolerance so slightly misaligned items stay on one line), then joined left-to-right.
+- Runs of spaces are collapsed before parsing, including multiple spaces inside a description.
+- A transaction row that the PDF splits across two text lines (a description-only line followed by its amounts, or amounts alone on their own line) is re-joined before parsing.
 - A leading numeric transaction/list number (e.g. `000123`) may appear before the date and is stripped.
 
 ### Expected transaction line shape
@@ -75,6 +77,7 @@ Examples the parser recognizes:
 - `-123.45`
 - `R 250.00`
 - `123.45*` (trailing `*` is ignored)
+- Percentages such as `3,05%` or `3.05%` are **not** treated as money values
 
 ### Lines intentionally ignored
 
