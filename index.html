@@ -33,6 +33,23 @@
             width: 5.5rem;
             cursor: pointer;
         }
+        .chart-step-btn {
+            width: 1.5rem;
+            height: 1.5rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.375rem;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            color: #475569;
+            font-size: 0.8rem;
+            line-height: 1;
+            cursor: pointer;
+            user-select: none;
+        }
+        .chart-step-btn:hover { background: #f8fafc; }
+        .chart-step-btn:disabled { opacity: 0.45; cursor: default; }
         thead.sticky-head th {
             position: sticky;
             top: 0;
@@ -164,7 +181,9 @@
                     </h2>
                     <div class="flex items-center gap-2">
                         <label for="incomeChartSlider" class="text-xs text-gray-500 whitespace-nowrap">Show top</label>
+                        <button type="button" class="chart-step-btn" id="incomeChartDown" aria-label="Decrease income chart percentage" title="Decrease by 1%">&#8722;</button>
                         <input type="range" id="incomeChartSlider" class="chart-filter-slider" min="1" max="100" step="1" value="100" style="accent-color:#059669" aria-label="Income chart top percentage filter">
+                        <button type="button" class="chart-step-btn" id="incomeChartUp" aria-label="Increase income chart percentage" title="Increase by 1%">+</button>
                         <span class="text-xs font-medium text-gray-700 w-10 text-right tabular-nums" id="incomeChartPctValue">100%</span>
                         <span class="text-xs bg-gray-100 px-2 py-1 rounded-full text-gray-600" id="incomeChartCount">0 groups</span>
                     </div>
@@ -180,7 +199,9 @@
                     </h2>
                     <div class="flex items-center gap-2">
                         <label for="expenseChartSlider" class="text-xs text-gray-500 whitespace-nowrap">Show top</label>
+                        <button type="button" class="chart-step-btn" id="expenseChartDown" aria-label="Decrease spend chart percentage" title="Decrease by 1%">&#8722;</button>
                         <input type="range" id="expenseChartSlider" class="chart-filter-slider" min="1" max="100" step="1" value="100" style="accent-color:#dc2626" aria-label="Spend chart top percentage filter">
+                        <button type="button" class="chart-step-btn" id="expenseChartUp" aria-label="Increase spend chart percentage" title="Increase by 1%">+</button>
                         <span class="text-xs font-medium text-gray-700 w-10 text-right tabular-nums" id="expenseChartPctValue">100%</span>
                         <span class="text-xs bg-gray-100 px-2 py-1 rounded-full text-gray-600" id="expenseChartCount">0 groups</span>
                     </div>
@@ -297,6 +318,10 @@
         const expenseChartSlider = document.getElementById('expenseChartSlider');
         const incomeChartPctValue = document.getElementById('incomeChartPctValue');
         const expenseChartPctValue = document.getElementById('expenseChartPctValue');
+        const incomeChartDown = document.getElementById('incomeChartDown');
+        const incomeChartUp = document.getElementById('incomeChartUp');
+        const expenseChartDown = document.getElementById('expenseChartDown');
+        const expenseChartUp = document.getElementById('expenseChartUp');
         const incomeChartNote = document.getElementById('incomeChartNote');
         const expenseChartNote = document.getElementById('expenseChartNote');
 
@@ -1096,8 +1121,19 @@
                 if (allTransactions.length) recalcAndRender();
             });
         }
+        function stepChartFilter(chart, delta) {
+            const current = chart === 'income' ? incomeChartPct : expenseChartPct;
+            const next = Math.max(1, Math.min(100, current + delta));
+            if (next === current) return;
+            setChartFilter(chart, next);
+            if (allTransactions.length) recalcAndRender();
+        }
         bindChartFilterSlider(incomeChartSlider, 'income');
         bindChartFilterSlider(expenseChartSlider, 'expense');
+        incomeChartDown.addEventListener('click', () => stepChartFilter('income', -1));
+        incomeChartUp.addEventListener('click', () => stepChartFilter('income', 1));
+        expenseChartDown.addEventListener('click', () => stepChartFilter('expense', -1));
+        expenseChartUp.addEventListener('click', () => stepChartFilter('expense', 1));
 
         analyzeBtn.addEventListener('click', analyzeFiles);
 

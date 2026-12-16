@@ -108,7 +108,7 @@ The transaction sign is normalized after classification (`Income` = positive, `E
 
 - Averages are calculated as totals divided by **3 months** (the app expects 3 monthly statements).
 - Charts group active transactions by the **first word** of the description (if the first token is numeric, the second word is included).
-- Each chart has a **Show top** slider (1–100%) that keeps the largest groups until their combined value reaches the selected share of the chart total, hiding small-value groups for a clearer view.
+- Each chart has a **Show top** slider (1-100%) with +/- step buttons for fine control; it keeps the largest groups until their combined value reaches the selected share of the chart total, hiding small-value groups for a clearer view.
 
 ## Notes / limitations
 
