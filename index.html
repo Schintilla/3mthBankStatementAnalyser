@@ -84,7 +84,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                     </svg>
                     <p class="text-gray-600 font-medium" id="fileNameDisplay">Click to browse or drag &amp; drop PDFs</p>
-                    <p class="text-xs text-gray-400 mt-1">Exactly 3 files required (one per month)</p>
+                    <p class="text-xs text-gray-400 mt-1">Exactly 3 PDFs required (one per month). PDFs must have readable text &mdash; OCR scanned files first.</p>
                 </div>
             </div>
             <div class="flex flex-col gap-3">
@@ -98,6 +98,7 @@
             </div>
         </div>
         <div id="statusMessage" class="mt-4 text-sm text-gray-600 hidden"></div>
+        <div id="analysisNote" class="mt-2 text-sm font-bold text-gray-700 hidden">To exclude from income and expense any not to be part of the analysis</div>
         <div id="diagBox" class="mt-4 hidden">
             <p class="text-xs font-medium text-gray-500 mb-1">Sample extracted lines (first 25):</p>
             <pre class="diag" id="diagPre"></pre>
@@ -289,6 +290,7 @@
         const analyzeBtn = document.getElementById('analyzeBtn');
         const resetBtn = document.getElementById('resetBtn');
         const statusMessage = document.getElementById('statusMessage');
+        const analysisNote = document.getElementById('analysisNote');
         const resultsArea = document.getElementById('resultsArea');
         const diagBox = document.getElementById('diagBox');
         const diagPre = document.getElementById('diagPre');
@@ -353,6 +355,8 @@
         };
 
         const REQUIRED_PDFS = 3;
+        // Minimum non-whitespace characters per PDF before we treat it as having a text layer.
+        const MIN_TEXT_CHARS = 20;
 
         const fmtR = (v) => 'R' + v.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
@@ -381,6 +385,7 @@
             diagBox.classList.add('hidden');
             statusMessage.classList.add('hidden');
             statusMessage.textContent = '';
+            analysisNote.classList.add('hidden');
             diagPre.textContent = '';
 
             incomeBody.innerHTML = '';
@@ -430,19 +435,36 @@
             diagBox.classList.add('hidden');
         }
 
+        function isPdfFile(file) {
+            const nameOk = file.name.toLowerCase().endsWith('.pdf');
+            const type = (file.type || '').toLowerCase();
+            // Some browsers leave type empty; the PDF signature is checked during analysis.
+            const typeOk = type === '' || type === 'application/pdf' || type === 'application/x-pdf';
+            return nameOk && typeOk;
+        }
+
+        function validateSelectedFiles(files, pickedWord) {
+            if (files.length !== REQUIRED_PDFS) {
+                return `Please choose exactly ${REQUIRED_PDFS} PDF statements (one per month). You ${pickedWord} ${files.length}.`;
+            }
+            const nonPdfs = files.filter(f => !isPdfFile(f));
+            if (nonPdfs.length) {
+                return `Only PDF files are supported. Not a PDF: ${nonPdfs.map(f => f.name).join(', ')}.`;
+            }
+            return null;
+        }
+
         fileInput.addEventListener('change', (e) => {
             const files = Array.from(e.target.files || []);
-            const pdfs = files.filter(f => f.name.toLowerCase().endsWith('.pdf'));
-            if (pdfs.length !== REQUIRED_PDFS) {
+            const error = validateSelectedFiles(files, 'picked');
+            if (error) {
                 resetAnalysisState();
-                statusMessage.textContent =
-                    `Please select exactly ${REQUIRED_PDFS} PDF statements (one per month). ` +
-                    `You picked ${pdfs.length}.`;
+                statusMessage.textContent = error;
                 statusMessage.classList.remove('hidden');
                 return;
             }
             resetAnalysisState();
-            selectedFiles = pdfs;
+            selectedFiles = files;
             fileInput.value = '';
             updateFileDisplay();
         });
@@ -453,17 +475,15 @@
 
         dropZone.addEventListener('drop', (e) => {
             const files = Array.from(e.dataTransfer.files || []);
-            const pdfs = files.filter(f => f.name.toLowerCase().endsWith('.pdf'));
-            if (pdfs.length !== REQUIRED_PDFS) {
+            const error = validateSelectedFiles(files, 'dropped');
+            if (error) {
                 resetAnalysisState();
-                statusMessage.textContent =
-                    `Please drop exactly ${REQUIRED_PDFS} PDF statements (one per month). ` +
-                    `You dropped ${pdfs.length}.`;
+                statusMessage.textContent = error;
                 statusMessage.classList.remove('hidden');
                 return;
             }
             resetAnalysisState();
-            selectedFiles = pdfs;
+            selectedFiles = files;
             updateFileDisplay();
         });
 
@@ -1017,7 +1037,7 @@
 
         /* ---------- MAIN ---------- */
         async function analyzeFiles() {
-            if (selectedFiles.length === 0) {
+            if (selectedFiles.length !== REQUIRED_PDFS) {
                 alert('Please select exactly ' + REQUIRED_PDFS + ' PDF statements (one per month).');
                 return;
             }
@@ -1039,7 +1059,21 @@
                 let allLines = [];
                 for (const file of filesToParse) {
                     statusMessage.textContent = `Extracting text from ${file.name}\u2026`;
+
+                    const head = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+                    if (String.fromCharCode(...head) !== '%PDF-') {
+                        throw new Error(`"${file.name}" is not a valid PDF file.`);
+                    }
+
                     const lines = await extractLinesFromPDF(file);
+                    const textChars = lines.join('').replace(/\s/g, '').length;
+                    if (textChars < MIN_TEXT_CHARS) {
+                        throw new Error(
+                            `"${file.name}" has no readable text. Scanned/image-only PDFs are ` +
+                            `not supported \u2014 the PDF must contain a text layer or have been OCR'd beforehand.`
+                        );
+                    }
+
                     allLines = allLines.concat(lines);
                     const fileTxs = parseTransactionsFromLines(lines);
                     txs = txs.concat(fileTxs);
@@ -1075,6 +1109,7 @@
                 recalcAndRender();
                 statusMessage.textContent = `Analysis complete. ${txs.length} valid transactions processed from ${filesToParse.length} file(s).`;
                 statusMessage.classList.remove('hidden');
+                analysisNote.classList.remove('hidden');
             } catch (err) {
                 console.error(err);
                 // Keep the same selection so the user can retry without re-picking.

@@ -4,7 +4,7 @@ A simple, client-side web app for analyzing **PDF bank statements** (3 monthly s
 
 ## What it does
 
-- Upload exactly **3 PDF bank statements** (one per month).
+- Upload exactly **3 PDF bank statements** (one per month). Each PDF must contain readable text (a text layer); scanned/image-only PDFs must be OCR'd beforehand.
 - Extracts transaction lines from PDFs in the browser (using PDF.js).
 - Classifies transactions as **Income** or **Expense** (keyword + balance-delta heuristic).
 - Marks transactions as **Recurring** or **Once-off** (based on repeated descriptions).
@@ -22,7 +22,7 @@ A simple, client-side web app for analyzing **PDF bank statements** (3 monthly s
 ## How to use
 
 1. Open `index.html` in a browser (or serve the folder with a simple static web server).
-2. Select or drag & drop exactly 3 PDF bank statements.
+2. Select or drag & drop exactly 3 PDF bank statements. Only `.pdf` files are accepted, and each must have readable text (OCR scanned statements first).
 3. Click **Analyze Statements**.
 4. Review the results and adjust as needed:
    - Click the **Income/Expense** badge to switch category.
@@ -114,6 +114,7 @@ The transaction sign is normalized after classification (`Income` = positive, `E
 
 - Runs entirely in the browser (no server-side processing).
 - Designed for text-based statement layouts similar to the example above; parsing/classification is heuristic and may not be perfect for every statement.
+- PDFs must contain a readable text layer. Scanned/image-only PDFs cannot be parsed unless they have been OCR'd beforehand; the app will report a file with no readable text.
 - PDF text extraction depends on the PDF structure/quality.
 - The app currently uses CDN-hosted libraries (PDF.js and Tailwind CSS), so an internet connection is required unless you vendor them locally.
 - Always review the parsed results before using them for financial submissions.
